@@ -105,6 +105,7 @@ public class SecurityConfig {
                                 "/error"
                         ).permitAll()
 
+
                         // Everything else requires JWT
                         .anyRequest().authenticated()
                 )
