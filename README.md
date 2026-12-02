@@ -9,10 +9,11 @@
 ![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?logo=docker&logoColor=white)
 ![Maven](https://img.shields.io/badge/Maven-Build-C71A36?logo=apachemaven&logoColor=white)
 ![Swagger](https://img.shields.io/badge/Swagger-OpenAPI-85EA2D?logo=swagger&logoColor=black)
+![Redis](https://img.shields.io/badge/Redis-Integrated-DC382D?logo=redis&logoColor=white)
 
 📄 **[Project Documentation (PDF)](docs/ExpenseX-Project-Documentation.pdf)**
 
-A full-stack **personal expense management application** built with **Java 21, Spring Boot, PostgreSQL, Spring Security, JWT, Thymeleaf, and Docker**.
+A full-stack **personal expense management application** built with **Java 21, Spring Boot, PostgreSQL, Redis, Spring Security, JWT, Thymeleaf, and Docker**.
 
 ExpenseX lets users securely manage **expenses, income, budgets, categories, analytics, and financial reports** through a web interface and REST APIs. Transactional emails (OTP verification, password reset) are delivered through **Brevo SMTP**.
 
@@ -20,7 +21,7 @@ ExpenseX lets users securely manage **expenses, income, budgets, categories, ana
 
 ## 📌 About
 
-ExpenseX is a practical full-stack project demonstrating backend development, authentication, database management, REST API design, reporting, email delivery, and containerization.
+ExpenseX is a practical full-stack project demonstrating backend development, authentication, database management, REST API design, reporting, email delivery, caching infrastructure, and containerization.
 
 - 🔐 Secure authentication (JWT + email OTP)
 - 💸 Expense management
@@ -33,6 +34,8 @@ ExpenseX is a practical full-stack project demonstrating backend development, au
 - 🐳 Docker deployment
 - 📚 Swagger API documentation
 - ☁️ Render deployment support
+- ⚡ Redis integration (Spring Data Redis + Spring Cache) with Docker-based local setup
+- 💾 Verified Spring Boot ↔ Redis connectivity and key-value (SET/GET) operations
 
 ## 📸 Screenshots
 
@@ -70,6 +73,7 @@ ExpenseX is a practical full-stack project demonstrating backend development, au
 | ---- | ------ |
 | Authentication, email OTP (Brevo SMTP), JWT, expenses, categories, dashboard, analytics, PDF/Excel reports, calendar, profile, password change, account deletion | ✅ Implemented (server-side) |
 | Income, Budget page, Bills, Loans & EMIs, Savings goals, CIBIL log | 🟡 Partial: the pages save to browser `localStorage` only (a budget REST API exists but the page does not use it yet) |
+| Redis integration (Docker setup, Spring Data Redis, SET/GET connectivity) | 🟡 Local development only: application-level caching, OTP storage, token revocation and rate limiting are planned |
 | Privacy preferences | 🟡 Browser-only; not enforced by the server |
 | Sign out everywhere | ❌ Not implemented: tokens are not revoked server-side |
 | SMS webhook / Android app | 🟡 Webhook endpoint exists; the Android client is not built yet |
@@ -115,6 +119,13 @@ ExpenseX is a practical full-stack project demonstrating backend development, au
 ## 📄 Reports
 
 Generate financial reports in **PDF** and **Excel**, including monthly summary, yearly summary, category-wise summary and expense analytics.
+
+## ⚡ Redis (In-Memory Store)
+
+- Redis running in Docker for local development
+- Spring Data Redis and Spring Cache integrated
+- Verified Redis SET / GET operations from Spring Boot
+- See [Redis Integration](#-redis-integration) for setup and status
 
 ---
 
@@ -198,12 +209,110 @@ This is the foundation for automatically detecting and recording bank transactio
 
 ---
 
+# ⚡ Redis Integration
+
+ExpenseX integrates **Redis** as an in-memory key-value store alongside PostgreSQL. Redis runs locally in Docker and connects to the Spring Boot application through **Spring Data Redis**, with **Spring Cache** available for future caching.
+
+### Redis configuration
+
+| Setting | Value |
+| ------- | ----- |
+| Redis | Open-source Redis |
+| Containerization | Docker |
+| Default host | `localhost` |
+| Default port | `6379` |
+| Integration | Spring Data Redis |
+| Caching support | Spring Cache |
+
+### Maven dependencies
+
+```xml
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-data-redis</artifactId>
+</dependency>
+
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-cache</artifactId>
+</dependency>
+```
+
+### Local Redis setup
+
+Start Redis using Docker:
+
+```bash
+docker run -d --name expensex-redis -p 6379:6379 redis
+```
+
+Verify Redis is running:
+
+```bash
+docker exec -it expensex-redis redis-cli ping
+```
+
+Expected response:
+
+```text
+PONG
+```
+
+Useful container commands:
+
+```bash
+docker stop expensex-redis      # stop
+docker start expensex-redis     # start again
+docker rm -f expensex-redis     # remove the container
+```
+
+### Spring Boot configuration
+
+```properties
+spring.data.redis.host=localhost
+spring.data.redis.port=6379
+spring.data.redis.timeout=2000ms
+spring.cache.type=redis
+```
+
+> If the application itself runs inside Docker Compose, `localhost` points to the app container, not Redis. Add a `redis` service to `docker-compose.yaml` and set the host to `redis`.
+
+### Connectivity test
+
+Spring Boot connectivity is verified through Redis key-value operations:
+
+```text
+Redis SET operation    → Successful
+Redis GET operation    → Successful
+Spring Boot connection → Successful
+```
+
+### Redis implementation status
+
+| Feature | Status |
+| ------- | ------ |
+| Redis Docker setup | ✅ Implemented |
+| Spring Data Redis | ✅ Integrated |
+| Spring Cache dependency | ✅ Added |
+| Redis connectivity | ✅ Verified |
+| Redis SET / GET | ✅ Tested |
+| Dashboard caching | 🔄 Planned |
+| Reports caching | 🔄 Planned |
+| OTP storage | 🔄 Planned |
+| JWT token revocation | 🔄 Planned |
+| API rate limiting | 🔄 Planned |
+
+> **Note:** Redis is currently configured and tested in local development only. Production Redis deployment and application-level caching are planned for future implementation.
+
+---
+
 # 🛠️ Technology Stack
 
 | Layer | Technologies |
 | ----- | ------------ |
 | Backend | Java 21, Spring Boot 3.5.4, Spring Web, Spring Security, Spring Data JPA, Hibernate, Spring Validation, Spring Mail, Thymeleaf |
 | Database | PostgreSQL, PostgreSQL JDBC driver |
+| Caching / Key-Value Store | Redis, Spring Data Redis, Spring Cache |
 | Authentication | JWT (JJWT), refresh tokens, OTP verification |
 | Email | Brevo SMTP, Spring Mail, STARTTLS |
 | Libraries | Lombok, ModelMapper, Jackson Java 8 Date/Time, iText PDF, Apache POI |
@@ -234,15 +343,15 @@ This is the foundation for automatically detecting and recording bank transactio
                              ▼
                     ┌──────────────────┐
                     │    Services      │──────► Brevo SMTP (OTP / email)
-                    └────────┬─────────┘
-                             ▼
-                    ┌──────────────────┐
-                    │ Repository / JPA │
-                    └────────┬─────────┘
-                             ▼
-                    ┌──────────────────┐
-                    │   PostgreSQL     │
-                    └──────────────────┘
+                    └───┬──────────┬───┘
+                        ▼          ▼
+          ┌──────────────────┐   ┌──────────────────────┐
+          │ Repository / JPA │   │ Redis (Spring Data)  │
+          └────────┬─────────┘   │ key-value / caching  │
+                   ▼             └──────────────────────┘
+          ┌──────────────────┐
+          │   PostgreSQL     │
+          └──────────────────┘
 ```
 
 ---
@@ -287,7 +396,8 @@ ExpenseX/
 - PostgreSQL
 - Git
 - A Brevo account (free tier is enough) for email OTP
-- Docker Desktop (optional)
+- Docker Desktop (required for the local Redis container, optional otherwise)
+- Redis (runs via Docker, see [Redis Integration](#-redis-integration))
 
 ```bash
 java -version
@@ -422,7 +532,16 @@ CREATE DATABASE expense_tracker;
 
 The default local configuration expects PostgreSQL on port `2004`.
 
-## 3. Configure environment
+## 3. Start Redis
+
+```bash
+docker run -d --name expensex-redis -p 6379:6379 redis
+docker exec -it expensex-redis redis-cli ping    # expect: PONG
+```
+
+If the container already exists, use `docker start expensex-redis` instead.
+
+## 4. Configure environment
 
 Copy `.env.example` to `.env` and set your PostgreSQL credentials, JWT secret, Brevo SMTP credentials, verified sender email and (optionally) the financial API key.
 
@@ -434,7 +553,7 @@ spring.config.import=optional:file:./.env[.properties]
 
 Real process environment variables take precedence over `.env` values.
 
-## 4. Build
+## 5. Build
 
 ```bash
 mvn clean install
@@ -442,7 +561,7 @@ mvn clean install
 
 Windows: `mvnw.cmd clean install`
 
-## 5. Start
+## 6. Start
 
 ```bash
 mvn spring-boot:run
@@ -499,6 +618,8 @@ Pages behind login are guarded client-side; the data behind them is protected by
 
 PostgreSQL is exposed on local port `2004`, while the application reaches it internally on `5432`.
 
+> Redis currently runs as a standalone container (`expensex-redis`, port `6379`) for local development and is not yet part of `docker-compose.yaml`.
+
 ### Environment passed by `docker-compose.yaml`
 
 ```yaml
@@ -554,6 +675,8 @@ ExpenseX can be deployed with **Render Web Services, Render PostgreSQL, and Brev
   PostgreSQL         Brevo SMTP
    Database          Email / OTP
 ```
+
+> Production Redis on Render is not deployed yet; it is planned alongside application-level caching.
 
 ## 1. Create the PostgreSQL database
 
@@ -758,6 +881,7 @@ ExpenseX uses Spring Security, JWT with refresh tokens, OTP verification, passwo
 - Keep `MAIL_CONSOLE_FALLBACK=false` in production.
 - Never print OTPs or SMTP credentials in production logs.
 - Use a verified Brevo sender address (ideally an authenticated domain with SPF/DKIM).
+- Secure Redis in production (authentication, TLS, no public port exposure).
 - Consider adding server-side route protection and token revocation (see the status table).
 
 ---
@@ -772,6 +896,11 @@ ExpenseX uses Spring Security, JWT with refresh tokens, OTP verification, passwo
 - 🎯 Server-side savings goals, bills, loans/EMIs and income (currently browser-only)
 - 🔌 Connect the Budget page to the existing budget REST API
 - 🚪 Server-side token revocation ("sign out everywhere")
+- ⚡ Redis caching for dashboard and reports
+- ⏱️ OTP storage in Redis with automatic expiry (TTL)
+- 🛑 JWT token revocation (blacklist) using Redis
+- 🚦 API rate limiting using Redis
+- ☁️ Production Redis deployment and Redis service in Docker Compose
 - 📈 Investment tracking
 - 💱 Multiple currencies
 - 🤖 AI Finance Assistant and AI-powered expense categorization
@@ -787,7 +916,7 @@ ExpenseX uses Spring Security, JWT with refresh tokens, OTP verification, passwo
 ```text
 Java 21 · Spring Boot · Spring Security · JWT · REST APIs
 PostgreSQL · JPA / Hibernate · Thymeleaf
-OTP Authentication · Brevo SMTP Integration
+OTP Authentication · Redis · Brevo SMTP Integration
 PDF & Excel Reports · SMS Webhook
 Docker · Docker Compose · Render Deployment
 Swagger / OpenAPI · API Testing
